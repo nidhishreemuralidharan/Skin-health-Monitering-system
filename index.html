@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Skin Health — Animated Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1724;
+      --panel: #071022;
+      --card: #071026;
+      --muted: #9aa9c7;
+      --accent: #06b6d4;
+      --accent-2: #0ea5e9;
+      --good: #16a34a;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      color-scheme: dark;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    * { box-sizing: border-box }
+    body { margin: 0; background: linear-gradient(180deg,#071022 0%, #07132a 100%); color: #e6eef8; -webkit-font-smoothing: antialiased; padding: 18px; }
+    header { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
+    header img.logo { width: 76px; height: 76px; object-fit: cover; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.03); }
+    h1 { margin: 0; font-size: 20px; letter-spacing: -0.2px; }
+    p.lead { margin: 4px 0 0 0; color: var(--muted); font-size: 13px; }
+    .top-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    .btn { padding: 8px 12px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #021022; border: 0; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px; }
+    .btn.ghost { background: transparent; color: var(--accent); border: 1px solid rgba(14,165,233,0.12); }
+    .panel { background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius: 14px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.02); }
+    
+    .layout { 
+      max-width: 1800px; 
+      width: 100%; 
+      margin: 0 auto; 
+      display: grid; 
+      grid-template-columns: 1fr 1fr 1.3fr; 
+      gap: 16px; 
+    }
+    
+    .gauges { display: flex; flex-direction: column; gap: 20px; }
+    .gauge { width: 100%; padding: 20px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.015)); text-align: center; }
+    .gauge .label { color: var(--muted); font-size: 14px; margin-bottom: 12px; font-weight: 600; }
+    .gauge .value { font-size: 32px; font-weight: 800; margin-top: 10px; }
+    .ring { width: 220px; height: 220px; display: block; margin: 0 auto; }
+    svg text { fill: #e6eef8; font-weight: 700; font-size: 16px; }
+    .bar-row { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; }
+    .bar-track { flex: 1; height: 20px; background: rgba(255,255,255,0.04); border-radius: 10px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width 900ms cubic-bezier(.2,.9,.2,1); }
+    .comment { margin-top: 12px; color: var(--muted); font-weight: 600; font-size: 14px; text-align: center; padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,0.01); }
+    .small { color: var(--muted); font-size: 13px; text-align: center; margin-top: 8px; }
+    footer { margin-top: 20px; color: var(--muted); font-size: 13px; text-align: center; padding: 16px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius: 14px; }
+    .status-good { background: rgba(16,185,129,0.06); color: #bff3d0; border-left: 6px solid var(--good); }
+    .status-warn { background: rgba(245,158,11,0.06); color: #fff1d0; border-left: 6px solid var(--warn); }
+    .status-bad { background: rgba(239,68,68,0.06); color: #ffd8d8; border-left: 6px solid var(--bad); }
+    
+    .chart-container { display: flex; flex-direction: column; height: 100%; }
+    .chart-title { color: var(--muted); font-size: 14px; margin-bottom: 16px; font-weight: 600; text-align: center; }
+    #moistureChart { width: 100%; flex: 1; min-height: 350px; }
+    
+    .insight-card { background: linear-gradient(135deg, rgba(6,182,212,0.05), rgba(14,165,233,0.05)); padding: 16px; border-radius: 10px; border: 1px solid rgba(6,182,212,0.1); margin-bottom: 12px; }
+    .insight-title { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
+    .insight-text { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    
+    /* Toast notification styles */
+    #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 12px; max-width: 400px; }
+    .toast { background: linear-gradient(135deg, rgba(6,182,212,0.95), rgba(14,165,233,0.95)); backdrop-filter: blur(10px); color: #fff; padding: 16px 20px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-left: 4px solid #06b6d4; display: flex; align-items: center; gap: 12px; animation: slideIn 0.3s ease-out; font-size: 14px; font-weight: 600; }
+    .toast.warn { background: linear-gradient(135deg, rgba(245,158,11,0.95), rgba(251,146,60,0.95)); border-left-color: #f59e0b; }
+    .toast.bad { background: linear-gradient(135deg, rgba(239,68,68,0.95), rgba(220,38,38,0.95)); border-left-color: #ef4444; }
+    .toast-icon { font-size: 24px; }
+    .toast-content { flex: 1; }
+    .toast-title { font-weight: 700; margin-bottom: 4px; }
+    .toast-message { font-size: 13px; opacity: 0.95; }
+    @keyframes slideIn { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    
+    @media (max-width:1200px) {
+      .layout { grid-template-columns: 1fr 1fr; }
+      .chart-container { grid-column: 1 / -1; }
+    }
+    
+    @media (max-width:768px) {
+      .layout { grid-template-columns: 1fr; }
+      #toast-container { right: 10px; left: 10px; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-container"></div>
+  
+  <header>
+    <img class="logo" src="logo.jpg" alt="Skin care dashboard logo"/>
+    <div>
+      <h1>Skin Health Monitoring — Live</h1>
+      <p class="lead">Animated gauges • Cool Cyan theme • Auto update every 2s</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btn-refresh">Refresh</button>
+      <button class="btn ghost" id="btn-notify">Enable Alerts</button>
+    </div>
+  </header>
+  <main class="layout">
+    <!-- Left: Gauges -->
+    <section class="panel">
+      <div class="gauges">
+        <div class="gauge" id="gauge-moisture">
+          <div class="label">Skin Moisture</div>
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="gradMoist" x1="0" x2="1">
+                <stop offset="0" stop-color="#06b6d4"/>
+                <stop offset="1" stop-color="#0ea5e9"/>
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="44" stroke="rgba(255,255,255,0.06)" stroke-width="12" fill="none"></circle>
+            <circle id="arc-moist" cx="60" cy="60" r="44" stroke="url(#gradMoist)" stroke-width="12" stroke-linecap="round" fill="none"
+                    stroke-dasharray="0 277" transform="rotate(-90 60 60)"></circle>
+            <text x="60" y="60" dominant-baseline="central" text-anchor="middle"><tspan id="moist-text">--%</tspan></text>
+          </svg>
+          <div class="value" id="moist-value">--%</div>
+          <div id="moist-comment" class="comment">Loading…</div>
+        </div>
+        <div class="gauge" id="gauge-uv">
+          <div class="label">UV Index</div>
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="gradUv" x1="0" x2="1">
+                <stop offset="0" stop-color="#06b6d4"/>
+                <stop offset="1" stop-color="#0ea5e9"/>
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="44" stroke="rgba(255,255,255,0.06)" stroke-width="12" fill="none"></circle>
+            <circle id="arc-uv" cx="60" cy="60" r="44" stroke="url(#gradUv)" stroke-width="12" stroke-linecap="round" fill="none"
+                    stroke-dasharray="0 277" transform="rotate(-90 60 60)"></circle>
+            <text x="60" y="60" dominant-baseline="central" text-anchor="middle"><tspan id="uv-text">--</tspan></text>
+          </svg>
+          <div class="value" id="uv-value">--</div>
+          <div id="uv-comment" class="comment">Loading…</div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Middle: Temp/Humidity + Health Tips -->
+    <section class="panel">
+      <div style="margin-bottom:12px; color:var(--muted); font-size:14px; font-weight:600;">Temperature</div>
+      <div class="bar-row" style="padding:18px; border-radius:12px; background: rgba(255,255,255,0.02);">
+        <div style="width:80px; font-weight:800; font-size:24px;" id="temp-val">--°C</div>
+        <div style="flex:1">
+          <div class="bar-track"><div id="bar-temp" class="bar-fill"></div></div>
+          <div class="small" id="temp-comment">—</div>
+        </div>
+      </div>
+      <div style="margin-bottom:12px; color:var(--muted); font-size:14px; font-weight:600;">Humidity</div>
+      <div class="bar-row" style="padding:18px; border-radius:12px; background: rgba(255,255,255,0.02);">
+        <div style="width:80px; font-weight:800; font-size:24px;" id="hum-val">--%</div>
+        <div style="flex:1">
+          <div class="bar-track"><div id="bar-hum" class="bar-fill"></div></div>
+          <div class="small" id="hum-comment">—</div>
+        </div>
+      </div>
+      
+      <!-- Health Tips Section -->
+      <div style="margin-top: 24px;">
+        <div class="insight-card">
+          <div class="insight-title">💧 Hydration Tips</div>
+          <div class="insight-text">Maintain skin moisture between 37-46% for optimal health. Drink 8 glasses of water daily and use a quality moisturizer after washing your face.</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-title">☀️ UV Protection</div>
+          <div class="insight-text">Even on cloudy days, UV rays can damage your skin. Apply SPF 30+ sunscreen 15 minutes before sun exposure and reapply every 2 hours.</div>
+        </div>
+      </div>
+      
+      <div style="margin-top:16px; text-align:center;">
+        <div class="small">Polling every 2s • Source: <span style="color:var(--accent)">(blynk.cloud)</span></div>
+      </div>
+    </section>
+    
+    <!-- Right: Chart -->
+    <section class="panel chart-container">
+      <div class="chart-title">Skin Moisture Trend (Baseline: 33%)</div>
+      <canvas id="moistureChart"></canvas>
+    </section>
+  </main>
+  <footer>
+    <div id="status-info">
+      Last update: <span id="last-update">—</span> &nbsp;|&nbsp;
+      Connection: <span id="conn-status">unknown</span>
+    </div>
+    <div class="small" style="margin-top:8px;">
+      &copy; Skin Health Dashboard — Animated Gauges • Theme: Cool Cyan
+    </div>
+  </footer>
+  <script>
+    const TOKEN = "5NnzBCMR2ddxGB3lghHWZHdlP4S43UrN";
+    const HOST = "https://blynk.cloud/external/api";
+    const POLL_MS = 2000;
+
+    const PIN_TEMP = "V0", PIN_HUM = "V1", PIN_UV = "V2", PIN_MOIST = "V3";
+    const BASELINE = 33;
+    const moistureHistory = [];
+    const maxDataPoints = 20;
+
+    const arcMoist = document.getElementById('arc-moist');
+    const moistText = document.getElementById('moist-text');
+    const moistValue = document.getElementById('moist-value');
+    const moistComment = document.getElementById('moist-comment');
+    const arcUv = document.getElementById('arc-uv');
+    const uvText = document.getElementById('uv-text');
+    const uvValue = document.getElementById('uv-value');
+    const uvComment = document.getElementById('uv-comment');
+    const tempValEl = document.getElementById('temp-val');
+    const humValEl = document.getElementById('hum-val');
+    const barTemp = document.getElementById('bar-temp');
+    const barHum = document.getElementById('bar-hum');
+    const tempComment = document.getElementById('temp-comment');
+    const humComment = document.getElementById('hum-comment');
+    const lastUpdateEl = document.getElementById('last-update');
+    const connStatusEl = document.getElementById('conn-status');
+
+    let lastMoist = null, lastUv = null, lastTemp = null, lastHum = null;
+    let notificationStates = {
+      uvHigh: false,
+      moistureLow: false,
+      tempHot: false,
+      tempCold: false,
+      humidityDry: false
+    };
+    
+    let alertsEnabled = true;
+
+    function apiGet(pin) {
+      return fetch(`${HOST}/get?token=${TOKEN}&${encodeURIComponent(pin)}`).then(r => { if (!r.ok) throw new Error('API ' + r.status); return r.text(); });
+    }
+
+    function parseBlynk(s) {
+      if (!s) return null;
+      s = s.trim().replace(/^\[|]$/g, '').replace(/"/g, '');
+      const n = parseFloat(s);
+      return isNaN(n) ? s : n;
+    }
+
+    const CIRC = 2 * Math.PI * 44;
+    function setArcProgress(arcEl, fraction) {
+      const dash = (CIRC * Math.max(0, Math.min(1, fraction))).toFixed(1);
+      arcEl.setAttribute('stroke-dasharray', `${dash} ${CIRC}`);
+    }
+
+    function animateNumber(el, start, end, duration = 800, formatter = x => x) {
+      const startTime = performance.now();
+      function step(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        const v = start + (end - start) * (1 - Math.cos(Math.PI * t)) / 2;
+        el.textContent = formatter(v);
+        if (t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function colorForPercent(p) {
+      if (p <= 0.5) return lerpColor('#06b6d4', '#16a34a', p / 0.5);
+      if (p <= 0.8) return lerpColor('#16a34a', '#f59e0b', (p - 0.5) / 0.3);
+      return lerpColor('#f59e0b', '#ef4444', (p - 0.8) / 0.2);
+    }
+    
+    function lerpColor(a, b, t) {
+      const pa = hexToRgb(a), pb = hexToRgb(b);
+      return `rgb(${Math.round(pa.r + (pb.r - pa.r) * t)},${Math.round(pa.g + (pb.g - pa.g) * t)},${Math.round(pa.b + (pb.b - pa.b) * t)})`;
+    }
+    
+    function hexToRgb(hex) {
+      hex = hex.replace('#', '');
+      if (hex.length === 3) hex = hex.split('').map(x => x + x).join('');
+      const num = parseInt(hex, 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function skinLabel(m) {
+      if (m <= 33) return { label: 'Very dry skin', severity: 'bad' };
+      if (m <= 37) return { label: 'Dry skin', severity: 'warn' };
+      if (m <= 42) return { label: 'Normal skin', severity: 'good' };
+      if (m <= 46) return { label: 'Ideal skin moisture', severity: 'good' };
+      return { label: 'Oily skin/over-moisturized', severity: 'warn' };
+    }
+    
+    function uvLabel(idx) {
+      if (idx <= 2) return { label: 'Low UV risk. Safe for most.', severity: 'good' };
+      if (idx <= 5) return { label: 'Moderate UV. Take care if outdoors.', severity: 'warn' };
+      if (idx <= 7) return { label: 'High UV! Use protection, stay in shade.', severity: 'warn' };
+      if (idx <= 10) return { label: 'Very high UV! Avoid peak sun, cover up.', severity: 'bad' };
+      return { label: 'Extreme UV! Stay indoors, maximum protection needed.', severity: 'bad' };
+    }
+
+    // Sound generation function
+    function playNotificationSound(type = 'info') {
+      try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        if (type === 'bad') {
+          // Alert sound: 3 rapid beeps
+          const notes = [800, 1000, 800];
+          let time = audioContext.currentTime;
+          notes.forEach((freq, i) => {
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.3, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.15);
+            osc.start(time);
+            osc.stop(time + 0.15);
+            time += 0.2;
+          });
+        } else if (type === 'warn') {
+          // Warning sound: 2 medium beeps
+          const notes = [600, 750];
+          let time = audioContext.currentTime;
+          notes.forEach((freq, i) => {
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.25, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
+            osc.start(time);
+            osc.stop(time + 0.2);
+            time += 0.25;
+          });
+        } else {
+          // Info sound: 1 gentle beep
+          const osc = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          osc.connect(gain);
+          gain.connect(audioContext.destination);
+          osc.frequency.value = 500;
+          gain.gain.setValueAtTime(0.2, audioContext.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+          osc.start(audioContext.currentTime);
+          osc.stop(audioContext.currentTime + 0.3);
+        }
+      } catch (e) {
+        console.log('Sound not available');
+      }
+    }
+
+    // Toast notification system with sound
+    function showToast(title, message, type = 'info', icon = '⚠️') {
+      if (!alertsEnabled) return;
+      
+      // Play notification sound
+      playNotificationSound(type);
+      
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerHTML = `
+        <div class="toast-icon">${icon}</div>
+        <div class="toast-content">
+          <div class="toast-title">${title}</div>
+          <div class="toast-message">${message}</div>
+        </div>
+      `;
+      
+      container.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.animation = 'slideIn 0.3s ease-out reverse';
+        setTimeout(() => toast.remove(), 300);
+      }, 6000);
+    }
+
+    function checkAlerts(uv, moisture, temp, humidity) {
+      // UV Index > 7
+      if (uv > 7 && !notificationStates.uvHigh) {
+        showToast('High UV Detected ☀️', 'Apply sunscreen! 🧴', 'bad', '☀️');
+        notificationStates.uvHigh = true;
+      } else if (uv <= 7) {
+        notificationStates.uvHigh = false;
+      }
+
+      // Skin Moisture 33% to 37%
+      if (moisture >= 33 && moisture <= 37 && !notificationStates.moistureLow) {
+        showToast('Low Skin Moisture ⚠️', 'Time to Moisturize your skin!! 🧴', 'warn', '💧');
+        notificationStates.moistureLow = true;
+      } else if (moisture < 33 || moisture > 37) {
+        notificationStates.moistureLow = false;
+      }
+
+      // Temperature > 38
+      if (temp > 38 && !notificationStates.tempHot) {
+        showToast('HEAT ALERT 🥵', 'Hydration needed now!! 🥛💧', 'bad', '🥵');
+        notificationStates.tempHot = true;
+      } else if (temp <= 38) {
+        notificationStates.tempHot = false;
+      }
+
+      // Temperature <= 18
+      if (temp <= 18 && !notificationStates.tempCold) {
+        showToast('Temperature Drop ❄️', 'Your Skin needs protection!! 🥶', 'warn', '❄️');
+        notificationStates.tempCold = true;
+      } else if (temp > 18) {
+        notificationStates.tempCold = false;
+      }
+
+      // Humidity <= 30
+      if (humidity <= 30 && !notificationStates.humidityDry) {
+        showToast('DRY AIR DETECTED!! ⚠️', 'Skin Hydration recommended 🧴', 'warn', '💨');
+        notificationStates.humidityDry = true;
+      } else if (humidity > 30) {
+        notificationStates.humidityDry = false;
+      }
+    }
+
+    function updateMoisture(m) {
+      if (m === null) return;
+      const pct = Math.max(0, Math.min(100, m)) / 100;
+      animateNumber(moistValue, lastMoist === null ? m : lastMoist, m, 900, v => `${v.toFixed(1)}%`);
+      moistText.textContent = `${m.toFixed(1)}%`;
+      setArcProgress(arcMoist, pct);
+      arcMoist.setAttribute('stroke', colorForPercent(pct));
+      const info = skinLabel(m);
+      moistComment.textContent = info.label;
+      moistComment.className = 'comment status-' + info.severity;
+      lastMoist = m;
+      moistureHistory.push(m);
+      if (moistureHistory.length > maxDataPoints) moistureHistory.shift();
+      updateChart();
+    }
+
+    function updateUv(idx) {
+      if (idx === null) return;
+      animateNumber(uvValue, lastUv === null ? idx : lastUv, idx, 700, v => `${Math.round(v)}`);
+      uvText.textContent = `${Math.round(idx)}`;
+      const frac = Math.max(0, Math.min(11, idx)) / 11;
+      setArcProgress(arcUv, frac);
+      arcUv.setAttribute('stroke', colorForPercent(frac));
+      const info = uvLabel(idx);
+      uvComment.textContent = info.label;
+      uvComment.className = 'comment status-' + info.severity;
+      lastUv = idx;
+    }
+
+    function updateTemp(t) {
+      if (t === null) return;
+      const pct = Math.max(0, Math.min(50, t)) / 50 * 100;
+      animateNumber(tempValEl, lastTemp === null ? t : lastTemp, t, 700, v => `${v.toFixed(1)}°C`);
+      barTemp.style.width = `${pct}%`;
+      barTemp.style.background = colorForPercent(pct / 100);
+      tempComment.textContent = t < 18 ? 'Cool' : t < 26 ? 'Comfortable' : t < 32 ? 'Warm' : 'Hot';
+      lastTemp = t;
+    }
+
+    function updateHum(h) {
+      if (h === null) return;
+      const pct = Math.max(0, Math.min(100, h));
+      animateNumber(humValEl, lastHum === null ? h : lastHum, h, 700, v => `${v.toFixed(1)}%`);
+      barHum.style.width = `${pct}%`;
+      barHum.style.background = colorForPercent(pct / 100);
+      humComment.textContent = h < 30 ? 'Dry' : h < 60 ? 'Comfortable' : 'Humid';
+      lastHum = h;
+    }
+
+    const canvas = document.getElementById('moistureChart');
+    const ctx = canvas.getContext('2d');
+    
+    function updateChart() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+      
+      const width = rect.width, height = rect.height;
+      const padding = 50, graphWidth = width - padding * 2, graphHeight = height - padding * 2;
+      
+      ctx.clearRect(0, 0, width, height);
+      if (moistureHistory.length < 1) return;
+      
+      const range = 15;
+      const min = BASELINE;
+      const max = BASELINE + range;
+      
+      ctx.strokeStyle = 'rgba(154, 169, 199, 0.1)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = padding + (graphHeight / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(padding, y);
+        ctx.lineTo(width - padding, y);
+        ctx.stroke();
+      }
+      
+      const baselineY = padding + graphHeight;
+      ctx.strokeStyle = 'rgba(6, 182, 212, 0.3)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(padding, baselineY);
+      ctx.lineTo(width - padding, baselineY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      
+      if (moistureHistory.length >= 2) {
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        moistureHistory.forEach((val, i) => {
+          const x = padding + (graphWidth / Math.max(maxDataPoints - 1, 1)) * i;
+          const normalizedVal = ((val - min) / (max - min)) * graphHeight;
+          const y = padding + graphHeight - normalizedVal;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        
+        ctx.fillStyle = '#0ea5e9';
+        moistureHistory.forEach((val, i) => {
+          const x = padding + (graphWidth / Math.max(maxDataPoints - 1, 1)) * i;
+          const normalizedVal = ((val - min) / (max - min)) * graphHeight;
+          const y = padding + graphHeight - normalizedVal;
+          ctx.beginPath();
+          ctx.arc(x, y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      
+      ctx.fillStyle = '#9aa9c7';
+      ctx.font = '12px Inter';
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 5; i++) {
+        const val = max - ((max - min) / 5) * i;
+        const y = padding + (graphHeight / 5) * i;
+        ctx.fillText(`${val.toFixed(0)}%`, padding - 10, y + 4);
+      }
+      
+      ctx.fillStyle = '#06b6d4';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Baseline (${BASELINE}%)`, width - padding + 10, baselineY + 4);
+    }
+
+    document.getElementById('btn-notify').addEventListener('click', () => {
+      alertsEnabled = !alertsEnabled;
+      const btn = document.getElementById('btn-notify');
+      btn.textContent = alertsEnabled ? 'Disable Alerts' : 'Enable Alerts';
+      showToast(
+        alertsEnabled ? 'Alerts Enabled ✅' : 'Alerts Disabled',
+        alertsEnabled ? 'You will receive notifications for important changes' : 'Notifications have been turned off',
+        'info',
+        alertsEnabled ? '🔔' : '🔕'
+      );
+    });
+
+    let running = true;
+    async function pollAll() {
+      try {
+        const results = await Promise.allSettled([apiGet(PIN_TEMP), apiGet(PIN_HUM), apiGet(PIN_UV), apiGet(PIN_MOIST)]);
+        const t = parseBlynk(results[0].status === 'fulfilled' ? results[0].value : null);
+        const h = parseBlynk(results[1].status === 'fulfilled' ? results[1].value : null);
+        const uv = parseBlynk(results[2].status === 'fulfilled' ? results[2].value : null);
+        const m = parseBlynk(results[3].status === 'fulfilled' ? results[3].value : null);
+
+        if (typeof t === 'number') updateTemp(t);
+        if (typeof h === 'number') updateHum(h);
+        if (typeof uv === 'number') updateUv(uv);
+        if (typeof m === 'number') updateMoisture(m);
+
+        if (typeof uv === 'number' && typeof m === 'number' && typeof t === 'number' && typeof h === 'number') {
+          checkAlerts(uv, m, t, h);
+        }
+
+        lastUpdateEl.textContent = new Date().toLocaleTimeString();
+        connStatusEl.textContent = 'OK';
+      } catch (e) {
+        console.error('Poll error', e);
+        connStatusEl.textContent = 'Error';
+      } finally {
+        if (running) setTimeout(pollAll, POLL_MS);
+      }
+    }
+
+    document.getElementById('btn-refresh').addEventListener('click', () => pollAll());
+    window.addEventListener('resize', updateChart);
+    pollAll();
+  </script>
+</body>
+</html>
